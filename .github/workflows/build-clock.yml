@@ -29,12 +29,36 @@ jobs:
           android {
             namespace 'com.redclock.app'
             compileSdk 35
-            defaultConfig { applicationId 'com.redclock.app'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
+            defaultConfig { applicationId 'com.redclock.app'; minSdk 23; targetSdk 35; versionCode 2; versionName '1.1' }
           }
           GRADLE
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/clock_icon.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="120" android:viewportHeight="120">
+            <path android:fillColor="#080808" android:pathData="M26,0 H94 Q120,0 120,26 V94 Q120,120 94,120 H26 Q0,120 0,94 V26 Q0,0 26,0 Z"/>
+            <group android:translateX="23" android:translateY="27">
+              <path android:fillColor="#FF2020" android:pathData="M5,0 H27 L33,5 L27,10 H5 L0,5 Z"/>
+              <path android:fillColor="#FF2020" android:pathData="M29,12 L34,7 L39,12 V28 L34,33 L29,28 Z"/>
+              <path android:fillColor="#FF2020" android:pathData="M29,38 L34,33 L39,38 V54 L34,59 L29,54 Z"/>
+              <path android:fillColor="#FF2020" android:pathData="M5,56 H27 L33,61 L27,66 H5 L0,61 Z"/>
+              <path android:fillColor="#FF2020" android:pathData="M-2,38 L3,33 L8,38 V54 L3,59 L-2,54 Z"/>
+              <path android:fillColor="#FF2020" android:pathData="M-2,12 L3,7 L8,12 V28 L3,33 L-2,28 Z"/>
+              <path android:fillColor="#FF2020" android:pathData="M10,28 H26 L31,33 L26,38 H10 L5,33 Z"/>
+            </group>
+            <group android:translateX="65" android:translateY="27">
+              <path android:fillColor="#FF2020" android:pathData="M5,0 H27 L33,5 L27,10 H5 L0,5 Z"/>
+              <path android:fillColor="#FF2020" android:pathData="M29,12 L34,7 L39,12 V28 L34,33 L29,28 Z"/>
+              <path android:fillColor="#FF2020" android:pathData="M29,38 L34,33 L39,38 V54 L34,59 L29,54 Z"/>
+              <path android:fillColor="#FF2020" android:pathData="M5,56 H27 L33,61 L27,66 H5 L0,61 Z"/>
+              <path android:fillColor="#FF2020" android:pathData="M-2,38 L3,33 L8,38 V54 L3,59 L-2,54 Z"/>
+              <path android:fillColor="#FF2020" android:pathData="M-2,12 L3,7 L8,12 V28 L3,33 L-2,28 Z"/>
+              <path android:fillColor="#FF2020" android:pathData="M10,28 H26 L31,33 L26,38 H10 L5,33 Z"/>
+            </group>
+          </vector>
+          XML
           cat > app/src/main/AndroidManifest.xml <<'XML'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <application android:label="Red Digital Clock" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
+            <application android:label="Red Digital Clock" android:icon="@drawable/clock_icon" android:roundIcon="@drawable/clock_icon" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
               <activity android:name=".ClockActivity" android:exported="true" android:screenOrientation="landscape">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
               </activity>
