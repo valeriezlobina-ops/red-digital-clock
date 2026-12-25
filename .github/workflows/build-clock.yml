@@ -1,0 +1,75 @@
+name: Build Red Digital Clock
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-clock.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Create Android project
+        run: |
+          mkdir -p app/src/main/java/com/redclock/app
+          cat > settings.gradle <<'GRADLE'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'RedClock'
+          include ':app'
+          GRADLE
+          cat > app/build.gradle <<'GRADLE'
+          plugins { id 'com.android.application' version '8.7.3' }
+          android {
+            namespace 'com.redclock.app'
+            compileSdk 35
+            defaultConfig { applicationId 'com.redclock.app'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
+          }
+          GRADLE
+          cat > app/src/main/AndroidManifest.xml <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="Red Digital Clock" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
+              <activity android:name=".ClockActivity" android:exported="true" android:screenOrientation="landscape">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          XML
+          cat > app/src/main/java/com/redclock/app/ClockActivity.java <<'JAVA'
+          package com.redclock.app;
+          import android.app.*;
+          import android.os.*;
+          import android.view.*;
+          import android.graphics.*;
+          import android.widget.*;
+          import java.text.SimpleDateFormat;
+          import java.util.*;
+          public class ClockActivity extends Activity {
+            boolean seconds=false; int brightness=100; ClockView clock;
+            void immersive(){getWindow().getDecorView().setSystemUiVisibility(5894);}
+            @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); immersive(); clock=new ClockView();setContentView(clock);clock.setOnClickListener(v->settings());}
+            @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
+            void settings(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(40,20,40,20);Switch s=new Switch(this);s.setText("Seconds");s.setChecked(seconds);s.setOnCheckedChangeListener((v,c)->{seconds=c;clock.invalidate();});l.addView(s);TextView t=new TextView(this);t.setText("Brightness");l.addView(t);SeekBar bar=new SeekBar(this);bar.setMax(90);bar.setProgress(brightness-10);bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int p,boolean u){brightness=p+10;clock.invalidate();}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});l.addView(bar);new AlertDialog.Builder(this).setTitle("Red Digital Clock").setView(l).setPositiveButton("OK",(d,w)->immersive()).show();}
+            class ClockView extends View {
+              Paint p=new Paint(3);String[] codes={"abcdef","bc","abdeg","abcdg","bcfg","acdfg","acdefg","abc","abcdefg","abcdfg"};
+              float[][] seg={{12,0,68,0,78,10,68,20,12,20,2,10},{70,22,80,12,90,22,90,63,80,73,70,63},{70,87,80,77,90,87,90,128,80,138,70,128},{12,130,68,130,78,140,68,150,12,150,2,140},{-10,87,0,77,10,87,10,128,0,138,-10,128},{-10,22,0,12,10,22,10,63,0,73,-10,63},{12,65,68,65,78,75,68,85,12,85,2,75}};
+              ClockView(){super(ClockActivity.this);setBackgroundColor(Color.BLACK);}
+              protected void onDraw(Canvas c){super.onDraw(c);String text=new SimpleDateFormat(seconds?"HH:mm:ss":"HH:mm",Locale.US).format(new Date());float width=seconds?700:466;float scale=Math.min(getWidth()*.96f/width,getHeight()*.92f/150);c.save();c.translate((getWidth()-width*scale)/2+12*scale,(getHeight()-150*scale)/2);c.scale(scale,scale);for(char ch:text.toCharArray()){if(ch==':'){p.setColor(Color.rgb(brightness*255/100,0,0));c.drawRect(0,43,14,57,p);c.drawRect(0,93,14,107,p);c.translate(36,0);}else{for(int i=0;i<7;i++){p.setColor(Color.rgb(codes[ch-'0'].indexOf('a'+i)>=0?brightness*255/100:0,0,0));Path path=new Path();path.moveTo(seg[i][0],seg[i][1]);for(int j=2;j<seg[i].length;j+=2)path.lineTo(seg[i][j],seg[i][j+1]);path.close();c.drawPath(path,p);}c.translate(105,0);}}c.restore();postInvalidateDelayed(250);}
+            }
+          }
+          JAVA
+      - name: Build APK
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          gradle :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Red-Digital-Clock
+          path: app/build/outputs/apk/debug/app-debug.apk
